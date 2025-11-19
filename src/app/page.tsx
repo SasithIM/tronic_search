@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import ProductCard from '@/components/ProductCard';
 import productsData from '../../public/products.json';
+import Fuse from 'fuse.js';
 
 interface Product {
   url: string;
@@ -33,11 +34,24 @@ export default function Home() {
       return;
     }
 
-    const lowerQuery = query.toLowerCase();
-    const filtered = allProducts.filter((p) =>
-      p.title.toLowerCase().includes(lowerQuery) ||
-      p.slug.toLowerCase().includes(lowerQuery)
-    );
+    const fuse = new Fuse(allProducts, {
+      keys: ['title', 'slug'],
+      threshold: 0.3,
+      distance: 100,
+      ignoreLocation: true,
+      useExtendedSearch: true,
+    });
+
+    // Transform query to match all terms (AND logic)
+    // e.g., "node 32" -> "'node '32"
+    const formattedQuery = query
+      .split(/\s+/)
+      .filter((term) => term.length > 0)
+      .map((term) => `'${term}`)
+      .join(' ');
+
+    const fuseResults = fuse.search(formattedQuery);
+    const filtered = fuseResults.map((result) => result.item);
     setResults(filtered);
   }, [query, allProducts]);
 
